@@ -85,13 +85,19 @@ export function topLevelAwaitGuard(): Plugin {
 			modulesWithTopLevelAwait.clear();
 		},
 		// Every module this hook gets is JavaScript (Vite turns CSS, JSON and assets into JS modules before), so its code
-		// can be parsed. Bundlers that give no AST here (Rolldown) get the code parsed; without code there is nothing to
-		// check, and the guard says so instead of passing silently.
-		moduleParsed({id, code, ast}) {
+		// can be parsed. On Rolldown (Vite 8) the code is parsed here: its `ast` getter throws ("UNSUPPORTED:
+		// ModuleInfo#ast") instead of returning null, so `ast` must not even be read, nor destructured. Rollup (Vite 7)
+		// gives its AST. Without code there is nothing to check, and the guard says so instead of passing silently.
+		moduleParsed(info) {
+			const {id, code} = info;
 			if (code == null) {
 				this.error(`The bundler gives no code for ${id}, so top-level awaits can't be checked.`);
 			}
-			if (code.includes("await") && hasTopLevelAwait((ast ?? this.parse(code)) as unknown as AstNode)) {
+			if (!code.includes("await")) {
+				return;
+			}
+			const ast = "rolldownVersion" in this.meta ? this.parse(code) : (info.ast ?? this.parse(code));
+			if (hasTopLevelAwait(ast as unknown as AstNode)) {
 				modulesWithTopLevelAwait.add(id);
 			}
 		},
