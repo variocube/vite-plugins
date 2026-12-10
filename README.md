@@ -49,6 +49,8 @@ polyfill where needed), so an app that imports it only from lazy chunks crashes 
 chunks load at once, e.g. two pages preloaded in parallel. Playwright's current WebKit doesn't have the bug, so tests
 can't catch it; the guard checks the build output instead.
 
+It works on Vite 7 (Rollup) and Vite 8 (Rolldown).
+
 Enable it in every app on `@variocube/app-ui` 2.x that code-splits (lazy routes, `import()`):
 
 ```ts
